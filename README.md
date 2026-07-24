@@ -1,6 +1,6 @@
 # Windows Taskbar Integration
 
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/KernelMeltdown/windows-taskbar-integration)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](https://github.com/Strg-Alt-Entf-0x00/windows-taskbar-integration)
 [![License](https://img.shields.io/badge/license-Public%20Domain-green.svg)](LICENSE)
 [![C++](https://img.shields.io/badge/C++-20-orange.svg)](https://isocpp.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
