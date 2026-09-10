@@ -9,12 +9,12 @@ C++20 library for Windows taskbar integration with playback controls, progress i
 
 ## Features
 
-- 🎮 **Taskbar Buttons** - Play, Pause, Next, Previous transport controls
-- 📊 **Progress Bar** - Visual playback progress in taskbar icon
-- 🖼️ **Thumbnail Toolbar** - Custom buttons in window thumbnail preview
-- 🎯 **Modern C++20** - RAII, smart pointers, and type-safe API
-- 🏗️ **COM Integration** - ITaskbarList3 and ITaskbarList4 support
-- 🔄 **State Management** - Automatic button state updates
+- **Taskbar Buttons** - Play, Pause, Next, Previous transport controls
+- **Progress Bar** - Visual playback progress in taskbar icon
+- **Thumbnail Toolbar** - Custom buttons in window thumbnail preview
+- **Modern C++20** - RAII, smart pointers, and type-safe API
+- **COM Integration** - ITaskbarList3 and ITaskbarList4 support
+- **State Management** - Automatic button state updates
 
 ## Requirements
 
