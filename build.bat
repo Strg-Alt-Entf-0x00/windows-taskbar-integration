@@ -14,11 +14,11 @@ if exist build (
 
 REM Create build and logs directories
 mkdir build
-if not exist logs mkdir logs
+if not exist .logs mkdir .logs
 
 REM Timestamp for log file
 for /f %%i in ('powershell -NoProfile -Command "Get-Date -Format yyyy-MM-dd_HH-mm-ss"') do set TS=%%i
-set LOG=logs\%TS%_build.log
+set LOG=.logs\%TS%_build.log
 
 cd build
 
