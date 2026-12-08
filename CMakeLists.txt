@@ -49,7 +49,7 @@ target_link_libraries(windows-taskbar-integration
 
 # Warning level
 if(MSVC)
-    target_compile_options(windows-taskbar-integration PRIVATE /W4)
+    target_compile_options(windows-taskbar-integration PRIVATE /W4 /utf-8)
 else()
     target_compile_options(windows-taskbar-integration PRIVATE -Wall -Wextra -Wpedantic)
 endif()
