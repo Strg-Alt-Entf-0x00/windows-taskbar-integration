@@ -9,6 +9,8 @@ until included in a versioned release.
 
 - Standardize the Windows build, test, installation, and CI workflow.
 - Add a CTest target for the existing taskbar test.
+- Use the PolyForm Noncommercial License 1.0.0 consistently.
+
 ## [0.7.0]
 
 ### Added
