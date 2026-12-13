@@ -184,14 +184,10 @@ target_link_libraries(your_app PRIVATE windows-taskbar-integration)
 
 ## Examples
 
-See `examples/music_player_demo.cpp` for a complete implementation.
+See `examples/music_player_demo.cpp` for a buildable progress-bar example.
 
-Build examples:
-```bash
-cd build
-cmake -DBUILD_EXAMPLES=ON ..
-cmake --build . --config Release
-```
+The build script compiles the example, runs the taskbar test, and installs the
+library and project documentation.
 
 ## Project Structure
 
@@ -205,9 +201,15 @@ windows-taskbar-integration-0.7.0/
 │   ├── taskbar_integration.cpp
 │   └── taskbar_integration_impl.h
 ├── examples/
+│   ├── CMakeLists.txt
 │   └── music_player_demo.cpp
-├── build.bat
+├── tests/
+│   ├── CMakeLists.txt
+│   └── test_taskbar.cpp
+├── build.ps1
 ├── CMakeLists.txt
+├── CHANGELOG.md
+├── LICENSE
 └── README.md
 ```
 

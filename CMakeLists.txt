@@ -44,7 +44,8 @@ target_link_libraries(windows-taskbar-integration
     PUBLIC
         # No public dependencies
     PRIVATE
-        # Windows COM libraries
+        ole32
+        uuid
 )
 
 # Warning level
@@ -83,6 +84,13 @@ install(EXPORT windows-taskbar-integration-targets
     FILE windows-taskbar-integration-targets.cmake
     NAMESPACE windows-taskbar-integration::
     DESTINATION lib/cmake/windows-taskbar-integration
+)
+
+install(FILES
+    README.md
+    LICENSE
+    CHANGELOG.md
+    DESTINATION share/doc/windows-taskbar-integration
 )
 
 # ============================================================================
