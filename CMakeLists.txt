@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(windows-taskbar-integration VERSION 0.7.0 LANGUAGES CXX)
+project(windows-taskbar-integration VERSION 0.8.0 LANGUAGES CXX)
 
 # C++20 required
 set(CMAKE_CXX_STANDARD 20)
@@ -8,10 +8,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # Library source files
 set(SOURCES
     src/taskbar_integration.cpp
+    src/taskbar_band_host.cpp
 )
 
 set(HEADERS
     include/taskbar_integration/taskbar_integration.h
+    include/taskbar_integration/taskbar_band_host.h
     include/taskbar_integration/types.h
     src/taskbar_integration_impl.h
 )
@@ -39,14 +41,17 @@ if(WIN32)
     )
 endif()
 
-# Link libraries
-target_link_libraries(windows-taskbar-integration
-    PUBLIC
-        # No public dependencies
-    PRIVATE
-        ole32
-        uuid
-)
+if(WIN32)
+    target_link_libraries(windows-taskbar-integration
+        PRIVATE
+            ole32
+            uuid
+            user32
+            gdi32
+            shell32
+            advapi32
+    )
+endif()
 
 # Warning level
 if(MSVC)
