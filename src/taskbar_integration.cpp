@@ -43,7 +43,7 @@ ErrorInfo TaskbarIntegrationImpl::initializeCOM() noexcept {
     // Initialize COM
     HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) {
-        return ErrorInfo::error(hr, "Failed to initialize COM");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to initialize COM");
     }
     comInitialized_ = (hr == S_OK);
 
@@ -55,13 +55,13 @@ ErrorInfo TaskbarIntegrationImpl::initializeCOM() noexcept {
         IID_PPV_ARGS(&taskbarList3_)
     );
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to create ITaskbarList3");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to create ITaskbarList3");
     }
 
     // Initialize taskbar list
     hr = taskbarList3_->HrInit();
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to initialize taskbar list");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to initialize taskbar list");
     }
 
     // Try to get ITaskbarList4 (Windows 7+)
@@ -75,7 +75,7 @@ ErrorInfo TaskbarIntegrationImpl::initializeCOM() noexcept {
 
 ErrorInfo TaskbarIntegrationImpl::setProgress(uint8_t percent) noexcept {
     if (!taskbarList3_) {
-        return ErrorInfo::error(E_NOT_VALID_STATE, "Taskbar not initialized");
+        return ErrorInfo::error(static_cast<uint32_t>(E_NOT_VALID_STATE), "Taskbar not initialized");
     }
 
     ULONGLONG completed = percent;
@@ -83,7 +83,7 @@ ErrorInfo TaskbarIntegrationImpl::setProgress(uint8_t percent) noexcept {
     
     HRESULT hr = taskbarList3_->SetProgressValue(hwnd_, completed, total);
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to set progress value");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to set progress value");
     }
 
     return ErrorInfo::ok();
@@ -91,7 +91,7 @@ ErrorInfo TaskbarIntegrationImpl::setProgress(uint8_t percent) noexcept {
 
 ErrorInfo TaskbarIntegrationImpl::setProgressState(ProgressState state) noexcept {
     if (!taskbarList3_) {
-        return ErrorInfo::error(E_NOT_VALID_STATE, "Taskbar not initialized");
+        return ErrorInfo::error(static_cast<uint32_t>(E_NOT_VALID_STATE), "Taskbar not initialized");
     }
 
     TBPFLAG flag;
@@ -112,12 +112,12 @@ ErrorInfo TaskbarIntegrationImpl::setProgressState(ProgressState state) noexcept
             flag = TBPF_PAUSED;
             break;
         default:
-            return ErrorInfo::error(E_INVALIDARG, "Invalid progress state");
+            return ErrorInfo::error(static_cast<uint32_t>(E_INVALIDARG), "Invalid progress state");
     }
 
     HRESULT hr = taskbarList3_->SetProgressState(hwnd_, flag);
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to set progress state");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to set progress state");
     }
 
     return ErrorInfo::ok();
@@ -131,11 +131,11 @@ ErrorInfo TaskbarIntegrationImpl::clearProgress() noexcept {
 
 ErrorInfo TaskbarIntegrationImpl::setOverlay(HICON icon, const std::wstring& description) noexcept {
     if (!taskbarList3_) {
-        return ErrorInfo::error(E_NOT_VALID_STATE, "Taskbar not initialized");
+        return ErrorInfo::error(static_cast<uint32_t>(E_NOT_VALID_STATE), "Taskbar not initialized");
     }
 
     if (!icon) {
-        return ErrorInfo::error(E_INVALIDARG, "Invalid icon handle");
+        return ErrorInfo::error(static_cast<uint32_t>(E_INVALIDARG), "Invalid icon handle");
     }
 
     HRESULT hr = taskbarList3_->SetOverlayIcon(
@@ -145,7 +145,7 @@ ErrorInfo TaskbarIntegrationImpl::setOverlay(HICON icon, const std::wstring& des
     );
     
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to set overlay icon");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to set overlay icon");
     }
 
     return ErrorInfo::ok();
@@ -153,12 +153,12 @@ ErrorInfo TaskbarIntegrationImpl::setOverlay(HICON icon, const std::wstring& des
 
 ErrorInfo TaskbarIntegrationImpl::clearOverlay() noexcept {
     if (!taskbarList3_) {
-        return ErrorInfo::error(E_NOT_VALID_STATE, "Taskbar not initialized");
+        return ErrorInfo::error(static_cast<uint32_t>(E_NOT_VALID_STATE), "Taskbar not initialized");
     }
 
     HRESULT hr = taskbarList3_->SetOverlayIcon(hwnd_, nullptr, L"");
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to clear overlay icon");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to clear overlay icon");
     }
 
     return ErrorInfo::ok();
@@ -176,7 +176,7 @@ ErrorInfo TaskbarIntegrationImpl::addThumbnailButton(
     }
 
     if (buttons_.size() >= 7) {
-        return ErrorInfo::error(E_FAIL, "Maximum 7 buttons allowed");
+        return ErrorInfo::error(static_cast<uint32_t>(E_FAIL), "Maximum 7 buttons allowed");
     }
 
     ThumbnailButton button;
@@ -193,7 +193,7 @@ ErrorInfo TaskbarIntegrationImpl::addThumbnailButton(
 
 ErrorInfo TaskbarIntegrationImpl::updateThumbnailButton(size_t index, HICON icon) noexcept {
     if (index >= buttons_.size()) {
-        return ErrorInfo::error(E_INVALIDARG, "Invalid button index");
+        return ErrorInfo::error(static_cast<uint32_t>(E_INVALIDARG), "Invalid button index");
     }
 
     buttons_[index].icon = icon;
@@ -202,7 +202,7 @@ ErrorInfo TaskbarIntegrationImpl::updateThumbnailButton(size_t index, HICON icon
 
 ErrorInfo TaskbarIntegrationImpl::setThumbnailButtonEnabled(size_t index, bool enabled) noexcept {
     if (index >= buttons_.size()) {
-        return ErrorInfo::error(E_INVALIDARG, "Invalid button index");
+        return ErrorInfo::error(static_cast<uint32_t>(E_INVALIDARG), "Invalid button index");
     }
 
     buttons_[index].enabled = enabled;
@@ -216,7 +216,7 @@ ErrorInfo TaskbarIntegrationImpl::clearThumbnailButtons() noexcept {
         // Send empty button array to clear
         HRESULT hr = taskbarList3_->ThumbBarSetImageList(hwnd_, nullptr);
         if (FAILED(hr)) {
-            return ErrorInfo::error(hr, "Failed to clear thumbnail buttons");
+            return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to clear thumbnail buttons");
         }
     }
 
@@ -254,7 +254,7 @@ ErrorInfo TaskbarIntegrationImpl::updateThumbnailToolbar() noexcept {
     );
 
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to add thumbnail buttons");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to add thumbnail buttons");
     }
 
     return ErrorInfo::ok();
@@ -277,12 +277,12 @@ bool TaskbarIntegrationImpl::handleButtonClick(WPARAM wParam) {
 
 ErrorInfo TaskbarIntegrationImpl::setThumbnailClip(RECT clipRect) noexcept {
     if (!taskbarList3_) {
-        return ErrorInfo::error(E_NOT_VALID_STATE, "Taskbar not initialized");
+        return ErrorInfo::error(static_cast<uint32_t>(E_NOT_VALID_STATE), "Taskbar not initialized");
     }
 
     HRESULT hr = taskbarList3_->SetThumbnailClip(hwnd_, &clipRect);
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to set thumbnail clip");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to set thumbnail clip");
     }
 
     return ErrorInfo::ok();
@@ -290,12 +290,12 @@ ErrorInfo TaskbarIntegrationImpl::setThumbnailClip(RECT clipRect) noexcept {
 
 ErrorInfo TaskbarIntegrationImpl::clearThumbnailClip() noexcept {
     if (!taskbarList3_) {
-        return ErrorInfo::error(E_NOT_VALID_STATE, "Taskbar not initialized");
+        return ErrorInfo::error(static_cast<uint32_t>(E_NOT_VALID_STATE), "Taskbar not initialized");
     }
 
     HRESULT hr = taskbarList3_->SetThumbnailClip(hwnd_, nullptr);
     if (FAILED(hr)) {
-        return ErrorInfo::error(hr, "Failed to clear thumbnail clip");
+        return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to clear thumbnail clip");
     }
 
     return ErrorInfo::ok();
