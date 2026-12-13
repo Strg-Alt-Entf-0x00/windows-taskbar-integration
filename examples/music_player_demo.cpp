@@ -1,184 +1,132 @@
-/**
- * Music Player Demo - Windows Taskbar Integration
- * 
- * Demonstrates all features:
- * - Progress bar (song position)
- * - Icon overlay (Play/Pause badge)
- * - Thumbnail buttons (Prev/Play/Next)
- * 
- * Note: You must provide your own icon files!
- */
-
 #include <taskbar_integration/taskbar_integration.h>
-#include <Windows.h>
+
+#include <cstdint>
+#include <iomanip>
 #include <iostream>
-#include <thread>
-#include <chrono>
+#include <memory>
 
-using namespace windows_platform;
+namespace {
 
-// Simulated player state
-struct PlayerState {
-    bool playing = false;
-    int position = 0;  // seconds
-    int duration = 240; // 4 minutes
-};
+constexpr UINT_PTR progressTimerId = 1;
+constexpr int trackDurationSeconds = 30;
 
-PlayerState g_player;
-std::unique_ptr<TaskbarIntegration> g_taskbar;
+std::unique_ptr<windows_platform::TaskbarIntegration> taskbar;
+int trackPositionSeconds = 0;
 
-// TODO: Load your actual icons here
-// These would come from your app's resources (.rc file)
-// Example:
-// HICON g_playBadge = LoadIcon(GetModuleHandle(NULL), MAKEINTRESOURCE(IDI_PLAY_BADGE));
-// HICON g_pauseBadge = LoadIcon(GetModuleHandle(NULL), MAKEINTRESOURCE(IDI_PAUSE_BADGE));
-
-void updateProgress() {
-    if (!g_taskbar || !g_player.playing) return;
-
-    // Calculate progress percentage
-    uint8_t percent = (g_player.position * 100) / g_player.duration;
-    
-    g_taskbar->setProgress(percent);
-    g_taskbar->setProgressState(ProgressState::Normal);
-    
-    std::cout << "[Progress] " << g_player.position << "s / " 
-              << g_player.duration << "s (" << (int)percent << "%)\n";
-}
-
-void updateOverlay() {
-    if (!g_taskbar) return;
-
-    if (g_player.playing) {
-        // TODO: Use your actual play badge icon
-        // g_taskbar->setOverlay(g_playBadge, L"Playing");
-        std::cout << "[Overlay] Playing badge set\n";
-    } else {
-        // TODO: Use your actual pause badge icon
-        // g_taskbar->setOverlay(g_pauseBadge, L"Paused");
-        std::cout << "[Overlay] Paused badge set\n";
+bool reportError(const char* operation, const windows_platform::ErrorInfo& result) {
+    if (result) {
+        return false;
     }
+
+    std::cerr << operation << " failed: " << result.message
+              << " (0x" << std::hex << result.errorCode << ")\n";
+    return true;
 }
 
-void togglePlayPause() {
-    g_player.playing = !g_player.playing;
-    std::cout << "[Player] " << (g_player.playing ? "Playing" : "Paused") << "\n";
-    
-    updateOverlay();
-    
-    if (!g_player.playing) {
-        g_taskbar->setProgressState(ProgressState::Paused);
-    }
-}
-
-void previous() {
-    std::cout << "[Player] Previous track\n";
-    g_player.position = 0;
-    updateProgress();
-}
-
-void next() {
-    std::cout << "[Player] Next track\n";
-    g_player.position = 0;
-    updateProgress();
-}
-
-// Message loop to handle button clicks
-LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    switch (msg) {
-        case WM_COMMAND: {
-            // Handle thumbnail button clicks
-            auto* impl = reinterpret_cast<TaskbarIntegrationImpl*>(g_taskbar.get());
-            if (impl && impl->handleButtonClick(wParam)) {
-                return 0;
+LRESULT CALLBACK windowProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
+    switch (message) {
+        case WM_TIMER:
+            if (wParam == progressTimerId && taskbar) {
+                trackPositionSeconds =
+                    (trackPositionSeconds + 1) % (trackDurationSeconds + 1);
+                const auto percent = static_cast<std::uint8_t>(
+                    trackPositionSeconds * 100 / trackDurationSeconds
+                );
+                if (reportError("setProgress", taskbar->setProgress(percent))) {
+                    PostQuitMessage(1);
+                }
             }
-            break;
-        }
+            return 0;
+
         case WM_DESTROY:
+            KillTimer(window, progressTimerId);
+            if (taskbar) {
+                reportError("clearProgress", taskbar->clearProgress());
+            }
             PostQuitMessage(0);
             return 0;
+
+        default:
+            return DefWindowProcW(window, message, wParam, lParam);
     }
-    return DefWindowProc(hwnd, msg, wParam, lParam);
 }
 
+} // namespace
+
 int main() {
-    std::cout << "========================================\n";
-    std::cout << "Music Player - Taskbar Integration Demo\n";
-    std::cout << "========================================\n\n";
+    const auto instance = GetModuleHandleW(nullptr);
+    constexpr wchar_t windowClassName[] = L"TaskbarIntegrationDemo";
 
-    // Create invisible window (needed for taskbar)
-    WNDCLASSEX wc = {};
-    wc.cbSize = sizeof(WNDCLASSEX);
-    wc.lpfnWndProc = WndProc;
-    wc.hInstance = GetModuleHandle(NULL);
-    wc.lpszClassName = L"TaskbarDemo";
-    RegisterClassEx(&wc);
+    WNDCLASSEXW windowClass{};
+    windowClass.cbSize = sizeof(windowClass);
+    windowClass.hInstance = instance;
+    windowClass.lpfnWndProc = windowProcedure;
+    windowClass.lpszClassName = windowClassName;
+    windowClass.hCursor = LoadCursorW(nullptr, IDC_ARROW);
 
-    HWND hwnd = CreateWindowEx(
-        0, L"TaskbarDemo", L"Music Player Demo",
+    if (!RegisterClassExW(&windowClass)) {
+        std::cerr << "Failed to register the demo window class.\n";
+        return 1;
+    }
+
+    const auto window = CreateWindowExW(
+        0,
+        windowClassName,
+        L"Taskbar Integration Demo",
         WS_OVERLAPPEDWINDOW,
-        CW_USEDEFAULT, CW_USEDEFAULT, 400, 300,
-        NULL, NULL, GetModuleHandle(NULL), NULL
+        CW_USEDEFAULT,
+        CW_USEDEFAULT,
+        640,
+        360,
+        nullptr,
+        nullptr,
+        instance,
+        nullptr
     );
-
-    if (!hwnd) {
-        std::cerr << "[ERROR] Failed to create window\n";
+    if (!window) {
+        std::cerr << "Failed to create the demo window.\n";
         return 1;
     }
 
-    ShowWindow(hwnd, SW_SHOW);
-
-    // Create taskbar integration
-    g_taskbar = TaskbarIntegration::create(hwnd);
-    if (!g_taskbar) {
-        std::cerr << "[ERROR] Failed to create taskbar integration\n";
+    taskbar = windows_platform::TaskbarIntegration::create(window);
+    if (!taskbar) {
+        std::cerr << "Failed to initialize taskbar integration.\n";
+        DestroyWindow(window);
         return 1;
     }
 
-    std::cout << "[OK] Taskbar integration created\n\n";
+    if (reportError("setProgressState",
+                    taskbar->setProgressState(windows_platform::ProgressState::Normal))) {
+        DestroyWindow(window);
+        return 1;
+    }
 
-    // Add thumbnail buttons
-    // TODO: Use your actual icon handles
-    /*
-    g_taskbar->addThumbnailButton(g_prevIcon, L"Previous", previous);
-    g_taskbar->addThumbnailButton(g_playIcon, L"Play/Pause", togglePlayPause);
-    g_taskbar->addThumbnailButton(g_nextIcon, L"Next", next);
-    std::cout << "[OK] Thumbnail buttons added\n\n";
-    */
+    if (!SetTimer(window, progressTimerId, 1000, nullptr)) {
+        std::cerr << "Failed to start the progress timer.\n";
+        DestroyWindow(window);
+        return 1;
+    }
 
-    std::cout << "Instructions:\n";
-    std::cout << "- Hover over taskbar icon to see preview window\n";
-    std::cout << "- Click buttons in preview to control playback\n";
-    std::cout << "- Watch progress bar in taskbar icon\n";
-    std::cout << "- Watch overlay badge change (Play/Pause)\n\n";
+    ShowWindow(window, SW_SHOW);
+    UpdateWindow(window);
+    std::cout << "Progress updates every second. Close the window to exit.\n";
 
-    std::cout << "Starting playback simulation...\n\n";
-
-    // Start "playback"
-    togglePlayPause();
-
-    // Simulation loop
-    std::thread([&]() {
-        while (true) {
-            std::this_thread::sleep_for(std::chrono::seconds(1));
-            
-            if (g_player.playing) {
-                g_player.position++;
-                if (g_player.position >= g_player.duration) {
-                    g_player.position = 0;
-                    next();
-                }
-                updateProgress();
-            }
+    MSG message{};
+    int result = 0;
+    while (true) {
+        const auto status = GetMessageW(&message, nullptr, 0, 0);
+        if (status == -1) {
+            std::cerr << "The demo message loop failed.\n";
+            result = 1;
+            break;
         }
-    }).detach();
+        if (status == 0) {
+            break;
+        }
 
-    // Message loop
-    MSG msg;
-    while (GetMessage(&msg, NULL, 0, 0)) {
-        TranslateMessage(&msg);
-        DispatchMessage(&msg);
+        TranslateMessage(&message);
+        DispatchMessageW(&message);
     }
 
-    return 0;
+    return result;
 }

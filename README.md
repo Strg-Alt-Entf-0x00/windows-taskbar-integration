@@ -29,141 +29,69 @@ C++20 library for Windows taskbar integration with playback controls, progress i
 
 ### Building
 
-```bash
-# Using the provided build script
-build.bat
-
-# Or manually
-mkdir build && cd build
-cmake .. -G "Visual Studio 17 2022" -A x64
-cmake --build . --config Release
+```powershell
+.\build.ps1
+.\build.ps1 -Configuration Debug
 ```
 
 ### Basic Usage
 
 ```cpp
 #include <taskbar_integration/taskbar_integration.h>
-#include <windows.h>
+#include <iostream>
 
 int main() {
-    // Get window handle
     HWND hwnd = GetConsoleWindow();
-    
-    // Create taskbar integration
-    taskbar::TaskbarIntegration taskbar(hwnd);
-    
-    // Set progress bar (0-100)
-    taskbar.set_progress(50);
-    
-    // Add thumbnail toolbar buttons
-    taskbar.add_button(taskbar::ButtonType::PlayPause, []() {
-        // Play/Pause callback
-    });
-    
-    taskbar.add_button(taskbar::ButtonType::Next, []() {
-        // Next track callback
-    });
-    
-    taskbar.add_button(taskbar::ButtonType::Previous, []() {
-        // Previous track callback
-    });
-    
-    // Update button states
-    taskbar.set_button_state(taskbar::ButtonType::PlayPause, 
-                             taskbar::ButtonState::Playing);
-    
+    if (!hwnd) {
+        return 1;
+    }
+
+    auto taskbar = windows_platform::TaskbarIntegration::create(hwnd);
+    if (!taskbar) {
+        std::cerr << "Failed to initialize taskbar integration.\n";
+        return 1;
+    }
+
+    const auto result = taskbar->setProgress(50);
+    if (!result) {
+        std::cerr << result.message << '\n';
+        return 1;
+    }
+
     return 0;
 }
 ```
 
-### Music Player Example
-
-```cpp
-#include <taskbar_integration/taskbar_integration.h>
-
-class MusicPlayer {
-public:
-    MusicPlayer(HWND hwnd) : taskbar_(hwnd) {
-        setup_taskbar_controls();
-    }
-    
-private:
-    taskbar::TaskbarIntegration taskbar_;
-    
-    void setup_taskbar_controls() {
-        // Add playback controls
-        taskbar_.add_button(taskbar::ButtonType::Previous, 
-            [this]() { previous_track(); });
-            
-        taskbar_.add_button(taskbar::ButtonType::PlayPause, 
-            [this]() { toggle_playback(); });
-            
-        taskbar_.add_button(taskbar::ButtonType::Next, 
-            [this]() { next_track(); });
-    }
-    
-    void update_progress(double position, double duration) {
-        int percent = static_cast<int>((position / duration) * 100);
-        taskbar_.set_progress(percent);
-    }
-    
-    void toggle_playback() {
-        if (is_playing_) {
-            pause();
-            taskbar_.set_button_state(taskbar::ButtonType::PlayPause, 
-                                      taskbar::ButtonState::Paused);
-        } else {
-            play();
-            taskbar_.set_button_state(taskbar::ButtonType::PlayPause, 
-                                      taskbar::ButtonState::Playing);
-        }
-    }
-};
-```
+The [music player demo](examples/music_player_demo.cpp) shows taskbar progress
+updates on a native window.
 
 ## API Reference
 
-### TaskbarIntegration Class
-
-#### Constructor
+Create an instance for a valid window handle:
 ```cpp
-TaskbarIntegration(HWND window_handle);
+auto taskbar = windows_platform::TaskbarIntegration::create(hwnd);
 ```
 
-#### Progress Control
+The factory returns `nullptr` if initialization fails. Methods return
+`windows_platform::ErrorInfo`; check the result instead of assuming success.
+
+#### Progress
 ```cpp
-void set_progress(int percent);        // 0-100
-void set_progress_state(ProgressState state);
-void clear_progress();
+taskbar->setProgress(50);
+taskbar->setProgressState(windows_platform::ProgressState::Normal);
+taskbar->clearProgress();
 ```
 
-Progress states:
-- `ProgressState::Normal` - Green progress bar
-- `ProgressState::Paused` - Yellow progress bar
-- `ProgressState::Error` - Red progress bar
-- `ProgressState::Indeterminate` - Animated, no percentage
-
-#### Thumbnail Toolbar
+#### Overlay and thumbnail toolbar
 ```cpp
-void add_button(ButtonType type, std::function<void()> callback);
-void remove_button(ButtonType type);
-void set_button_state(ButtonType type, ButtonState state);
-void set_button_enabled(ButtonType type, bool enabled);
+taskbar->setOverlay(icon, L"Playing");
+taskbar->addThumbnailButton(icon, L"Play/Pause", callback);
+taskbar->setThumbnailButtonEnabled(0, false);
+taskbar->clearThumbnailButtons();
 ```
 
-Button types:
-- `ButtonType::Play`
-- `ButtonType::Pause`
-- `ButtonType::PlayPause` (automatic icon switching)
-- `ButtonType::Stop`
-- `ButtonType::Next`
-- `ButtonType::Previous`
-
-Button states:
-- `ButtonState::Playing`
-- `ButtonState::Paused`
-- `ButtonState::Stopped`
-- `ButtonState::Disabled`
+The application supplies and owns the `HICON` handles. The thumbnail toolbar
+supports up to seven buttons.
 
 ## CMake Integration
 
@@ -228,8 +156,8 @@ windows-taskbar-integration-0.7.0/
 
 ### Buttons Not Appearing
 - Ensure window handle is valid
-- Call `add_button()` after window is created and visible
-- Check that COM is initialized in your application
+- Create the taskbar integration after the window has been created
+- Check the returned `ErrorInfo` when a taskbar operation fails
 
 ### Progress Bar Not Showing
 - Verify window has taskbar icon
