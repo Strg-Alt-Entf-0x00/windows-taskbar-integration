@@ -1,5 +1,10 @@
 # Windows Taskbar Integration
 
+[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](https://github.com/Strg-Alt-Entf-0x00/windows-taskbar-integration)
+[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)](LICENSE)
+[![CI](https://github.com/Strg-Alt-Entf-0x00/windows-taskbar-integration/actions/workflows/ci.yml/badge.svg)](https://github.com/Strg-Alt-Entf-0x00/windows-taskbar-integration/actions/workflows/ci.yml)
+[![C++](https://img.shields.io/badge/C++-20-orange.svg)](https://isocpp.org/)
+
 C++20 library for Windows taskbar progress, thumbnail toolbars, overlays, and
 an optional app-rendered taskbar widget host.
 
