@@ -43,6 +43,7 @@ set(HEADERS
 
 # Create static library
 add_library(windows-taskbar-integration STATIC ${SOURCES} ${HEADERS})
+target_compile_features(windows-taskbar-integration PUBLIC cxx_std_20)
 
 # Include directories
 target_include_directories(windows-taskbar-integration

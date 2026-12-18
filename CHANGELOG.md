@@ -18,6 +18,8 @@ until included in a versioned release.
 - Run CI across x86, x64, and ARM64 targets.
 - Group automated tests under `tests/unit`.
 - Add a CTest target for the existing taskbar test.
+- Verify the installed CMake package with a standalone consumer build and test.
+- Export the library's C++20 requirement to installed consumers.
 - Use the PolyForm Noncommercial License 1.0.0 consistently.
 - Make the interactive widget demo taskbar-only, opening its single settings
   flyout at startup with explicit close-panel and exit actions.

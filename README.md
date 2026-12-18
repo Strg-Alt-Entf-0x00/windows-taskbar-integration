@@ -30,7 +30,8 @@ an optional app-rendered taskbar widget host.
 
 The default architecture is the host architecture. The build script configures,
 builds, tests when the target can run on the host, installs, and creates a ZIP
-package.
+package. It also builds and runs a separate consumer against the installed
+CMake package when the target architecture is executable on the host.
 
 ### Basic Usage
 
