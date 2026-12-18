@@ -1,31 +1,22 @@
 # Windows Taskbar Integration
 
-[![Version](https://img.shields.io/badge/version-0.8.0-blue.svg)](https://github.com/Strg-Alt-Entf-0x00/windows-taskbar-integration)
-[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue.svg)](LICENSE)
-[![C++](https://img.shields.io/badge/C++-20-orange.svg)](https://isocpp.org/)
-[![Platform](https://img.shields.io/badge/platform-Windows-lightgrey.svg)](https://www.microsoft.com/windows)
-
-C++20 library for Windows taskbar integration with progress indicators,
-thumbnail toolbars, and an app-rendered taskbar widget host.
+C++20 library for Windows taskbar progress, thumbnail toolbars, overlays, and
+an optional app-rendered taskbar widget host.
 
 ## Features
 
-- **Taskbar Buttons** - Play, Pause, Next, Previous transport controls
-- **Progress Bar** - Visual playback progress in taskbar icon
-- **Thumbnail Toolbar** - Custom buttons in window thumbnail preview
-- **Modern C++20** - RAII, smart pointers, and type-safe API
-- **COM Integration** - ITaskbarList3 and ITaskbarList4 support
-- **State Management** - Automatic button state updates
-- **Taskbar Widget Host** - Presents caller-rendered, premultiplied BGRA frames with mouse callbacks
+- Progress state and percentage on a taskbar button
+- Overlay icons and thumbnail toolbar buttons with callbacks
+- Thumbnail clipping
+- Optional taskbar widget host for caller-rendered, premultiplied BGRA frames
 
 ## Requirements
 
-- **CMake**: 3.20 or higher
-- **Compiler**: C++20 support required
-  - MSVC 2019 16.11+ (Visual Studio 2019)
-  - MSVC 2022 (recommended)
-- **Platform**: Windows 7 or higher
-- **Windows SDK**: 10.0 or higher
+- Windows 7 or later for the standard taskbar integration API
+- Windows 10 or 11 for the best-effort taskbar widget host
+- CMake 3.20 or later
+- MSVC with C++20 support and a Windows SDK
+- Target architectures: x86 (Win32), x64, and ARM64
 
 ## Quick Start
 
@@ -33,8 +24,13 @@ thumbnail toolbars, and an app-rendered taskbar widget host.
 
 ```powershell
 .\build.ps1
-.\build.ps1 -Configuration Debug
+.\build.ps1 -Configuration Debug -Architecture x64
+.\build.ps1 -Architecture arm64
 ```
+
+The default architecture is the host architecture. The build script configures,
+builds, tests when the target can run on the host, installs, and creates a ZIP
+package.
 
 ### Basic Usage
 
@@ -147,8 +143,8 @@ arbitrary third-party widgets embedded in the taskbar. This host uses Explorer's
 internal taskbar window and attempts a floating-window fallback when embedding
 is rejected. It is best-effort Windows 10/11 behavior, not a stable Windows
 extension point; shell updates may change or break it. The standard
-`TaskbarIntegration` COM API remains independent and unchanged. The widget host
-requires Windows 8 or later; Windows 10/11 are the intended targets.
+`TaskbarIntegration` COM API remains independent and unchanged. Windows 10 and
+11 are the intended targets for the widget host.
 
 ## API Reference
 
@@ -181,66 +177,33 @@ supports up to seven buttons.
 ## CMake Integration
 
 ```cmake
-# In your CMakeLists.txt
-add_subdirectory(third-party-cpp/windows-taskbar-integration-0.8.0)
+add_subdirectory(path/to/windows-taskbar-integration)
 
 add_executable(your_app main.cpp)
 target_link_libraries(your_app PRIVATE windows-taskbar-integration)
+```
+
+For an installed package:
+
+```cmake
+find_package(windows-taskbar-integration CONFIG REQUIRED)
+target_link_libraries(your_app PRIVATE
+    windows-taskbar-integration::windows-taskbar-integration
+)
 ```
 
 ## Configuration Options
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `BUILD_EXAMPLES` | `OFF` | Build example programs |
-| `BUILD_TESTING` | `OFF` | Build unit tests |
+| `BUILD_EXAMPLES` | `ON` | Build example programs |
+| `BUILD_TESTING` | `ON` | Build automated tests |
 
 ## Examples
 
-See `examples/music_player_demo.cpp` for a buildable progress-bar example and
-`examples/taskbar_band_demo.cpp` for the optional BGRA widget host.
-
-The build script compiles both examples, runs both test executables, and
-installs the library and project documentation.
-
-## Project Structure
-
-```
-windows-taskbar-integration-0.8.0/
-├── include/
-│   └── taskbar_integration/
-│       ├── taskbar_integration.h
-│       ├── taskbar_band_host.h
-│       └── types.h
-├── src/
-│   ├── taskbar_band_host.cpp
-│   ├── taskbar_integration.cpp
-│   └── taskbar_integration_impl.h
-├── examples/
-│   ├── CMakeLists.txt
-│   ├── music_player_demo.cpp
-│   └── taskbar_band_demo.cpp
-├── tests/
-│   ├── CMakeLists.txt
-│   ├── test_taskbar.cpp
-│   └── test_taskbar_band.cpp
-├── build.ps1
-├── CMakeLists.txt
-├── CHANGELOG.md
-├── LICENSE
-└── README.md
-```
-
-## Platform Requirements
-
-### Windows 7+
-- ITaskbarList3 for basic functionality
-- Progress bars and thumbnail toolbars
-
-### Windows 10+
-- Enhanced taskbar features
-- Better icon rendering
-- Improved state management
+See the [music player demo](examples/music_player_demo.cpp) for taskbar progress
+and thumbnail toolbar usage, and the
+[taskbar widget demo](examples/taskbar_band_demo.cpp) for the optional BGRA host.
 
 ## Troubleshooting
 

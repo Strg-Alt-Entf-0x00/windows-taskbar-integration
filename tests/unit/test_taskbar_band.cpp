@@ -10,7 +10,7 @@ int failures = 0;
 
 void check(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << '\n';
+        std::cerr << "[FAIL] " << message << '\n';
         ++failures;
     }
 }
@@ -173,9 +173,9 @@ int main() {
     testHostLifecycle();
 
     if (failures != 0) {
-        std::cerr << failures << " taskbar band test(s) failed\n";
+        std::cerr << "[FAIL] " << failures << " taskbar band test(s) failed\n";
         return 1;
     }
-    std::cout << "Taskbar band geometry and lifecycle tests passed.\n";
+    std::cout << "[PASS] Taskbar band geometry and lifecycle tests passed.\n";
     return 0;
 }

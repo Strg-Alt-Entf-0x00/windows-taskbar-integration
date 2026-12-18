@@ -1,5 +1,6 @@
 #include "taskbar_integration_impl.h"
 #include <comdef.h>
+#include <new>
 
 namespace windows_platform {
 
@@ -10,8 +11,10 @@ std::unique_ptr<TaskbarIntegration> TaskbarIntegration::create(HWND hwnd) noexce
         return nullptr;
     }
 
-    auto impl = std::make_unique<TaskbarIntegrationImpl>(hwnd);
-    if (!impl->isInitialized()) {
+    std::unique_ptr<TaskbarIntegrationImpl> impl(
+        new (std::nothrow) TaskbarIntegrationImpl(hwnd)
+    );
+    if (!impl || !impl->isInitialized()) {
         return nullptr;
     }
 
@@ -45,7 +48,7 @@ ErrorInfo TaskbarIntegrationImpl::initializeCOM() noexcept {
     if (FAILED(hr) && hr != RPC_E_CHANGED_MODE) {
         return ErrorInfo::error(static_cast<uint32_t>(hr), "Failed to initialize COM");
     }
-    comInitialized_ = (hr == S_OK);
+    comInitialized_ = SUCCEEDED(hr);
 
     // Create ITaskbarList3
     hr = CoCreateInstance(

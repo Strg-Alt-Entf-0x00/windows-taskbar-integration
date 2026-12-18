@@ -2,14 +2,32 @@
 param(
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
-    [string]$Generator
+    [string]$Generator,
+    [ValidateSet('x86', 'x64', 'arm64')]
+    [string]$Architecture = ''
 )
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = $PSScriptRoot
-$buildFolder = $Configuration
+
+$hostProcessor = if ($env:PROCESSOR_ARCHITEW6432) {
+    $env:PROCESSOR_ARCHITEW6432
+} else {
+    $env:PROCESSOR_ARCHITECTURE
+}
+$hostArchitecture = switch ($hostProcessor.ToUpperInvariant()) {
+    'X86' { 'x86' }
+    'AMD64' { 'x64' }
+    'ARM64' { 'arm64' }
+    default { throw "Unsupported host architecture: $hostProcessor" }
+}
+if (-not $Architecture) {
+    $Architecture = $hostArchitecture
+}
+
+$buildFolder = "${Configuration}-${Architecture}"
 $buildDirectory = Join-Path $projectRoot (Join-Path '.builds' $buildFolder)
-$installDirectory = Join-Path (Join-Path $projectRoot '.dist') $Configuration
+$installDirectory = Join-Path (Join-Path $projectRoot '.dist') $buildFolder
 
 $logDirectory = Join-Path $projectRoot '.logs'
 $timestamp = Get-Date -Format 'yyyy-MM-dd_HH-mm-ss'
@@ -71,7 +89,7 @@ function Repair-StaleCMakeCache {
     $cachedSource = if ($sourceEntry) { $sourceEntry -replace '^CMAKE_HOME_DIRECTORY:INTERNAL=', '' } else { '' }
     $cachedBuild = if ($buildEntry) { $buildEntry -replace '^CMAKE_CACHEFILE_DIR:INTERNAL=', '' } else { '' }
     if (($cachedSource -and [System.IO.Path]::GetFullPath($cachedSource).TrimEnd([char[]]@('\', '/')) -ne $sourcePath) -or
-        ($cachedBuild -and [System.IO.Path]::GetFullPath($cachedBuild).TrimEnd([char[]]@('\', '/')) -cne $buildPath)) {
+        ($cachedBuild -and [System.IO.Path]::GetFullPath($cachedBuild).TrimEnd([char[]]@('\', '/')) -ne $buildPath)) {
         Write-BuildLog -Message "Stale CMake cache detected; recreating generated build directory '$buildPath'." -Level 'WARN ' -Stage $Stage
         Remove-Item -LiteralPath $buildPath -Recurse -Force -ErrorAction Stop
     }
@@ -124,17 +142,35 @@ function Invoke-LoggedCommand {
 
 try {
     $script:BuildStage = 'build'
-    Write-BuildLog -Message "windows-taskbar-integration build started; configuration=$Configuration; log=$logPath" -Level 'START' -Stage 'build'
+    Write-BuildLog -Message "windows-taskbar-integration build started; configuration=$Configuration; architecture=$Architecture; log=$logPath" -Level 'START' -Stage 'build'
     $configureArguments = @()
     if ($Generator) {
         $configureArguments += @('-G', $Generator)
+    }
+    $visualStudioGenerator = if ($Generator) {
+        $Generator -like 'Visual Studio*'
+    } elseif ($env:CMAKE_GENERATOR) {
+        $env:CMAKE_GENERATOR -like 'Visual Studio*'
+    } else {
+        $true
+    }
+    if ($visualStudioGenerator) {
+        $generatorArchitecture = switch ($Architecture) {
+            'x86' { 'Win32' }
+            'x64' { 'x64' }
+            'arm64' { 'ARM64' }
+        }
+        $configureArguments += @('-A', $generatorArchitecture)
+    } elseif ($Architecture -ne $hostArchitecture) {
+        throw "Cross-architecture builds require a Visual Studio generator."
     }
     $configureArguments += @(
         '-S', $projectRoot,
         '-B', $buildDirectory,
         "-DCMAKE_INSTALL_PREFIX=$installDirectory",
         '-DBUILD_EXAMPLES=ON',
-        '-DBUILD_TESTING=ON'
+        '-DBUILD_TESTING=ON',
+        "-DWINDOWS_TASKBAR_INTEGRATION_ARCH=$Architecture"
     )
 
     Invoke-LoggedCommand -FilePath 'cmake' -Arguments $configureArguments
@@ -143,18 +179,31 @@ try {
         '--config', $Configuration,
         '--parallel'
     )
-    Invoke-LoggedCommand -FilePath 'ctest' -Arguments @(
-        '--test-dir', $buildDirectory,
-        '-C', $Configuration,
-        '--output-on-failure'
-    )
+    $canRunTests = $Architecture -eq $hostArchitecture -or
+        ($hostArchitecture -eq 'arm64' -and $Architecture -in @('x86', 'x64')) -or
+        ($hostArchitecture -eq 'x64' -and $Architecture -eq 'x86')
+    if ($canRunTests) {
+        Invoke-LoggedCommand -FilePath 'ctest' -Arguments @(
+            '--test-dir', $buildDirectory,
+            '-C', $Configuration,
+            '--output-on-failure'
+        )
+    } else {
+        Write-BuildLog -Message "CTest skipped: $Architecture binaries cannot run on the $hostArchitecture host; run these tests on a matching or compatible host." -Level 'WARN ' -Stage 'test'
+    }
     Invoke-LoggedCommand -FilePath 'cmake' -Arguments @(
         '--install', $buildDirectory,
         '--config', $Configuration,
         '--prefix', $installDirectory
     )
+    Invoke-LoggedCommand -FilePath 'cpack' -Arguments @(
+        '-G', 'ZIP',
+        '-C', $Configuration,
+        '--config', (Join-Path $buildDirectory 'CPackConfig.cmake'),
+        '-B', $installDirectory
+    )
 
-    Write-BuildLog -Message 'Build, tests, and installation completed successfully.' -Level 'SUCCESS' -Stage 'build'
+    Write-BuildLog -Message 'Build, applicable tests, installation, and package completed successfully.' -Level 'SUCCESS' -Stage 'build'
     exit 0
 }
 catch {
